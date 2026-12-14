@@ -10,9 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/cryptuon/evmore"><img src="https://img.shields.io/badge/build-passing-brightgreen.svg" alt="Build Status"></a>
+  <a href="https://github.com/cryptuon/evmore/actions/workflows/ci.yml"><img src="https://github.com/cryptuon/evmore/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License"></a>
-  <a href="https://vyper.readthedocs.io/"><img src="https://img.shields.io/badge/vyper-0.4.0-purple.svg" alt="Vyper"></a>
+  <a href="https://vyper.readthedocs.io/"><img src="https://img.shields.io/badge/vyper-0.4.3-purple.svg" alt="Vyper"></a>
   <a href="contracts/EvmoreToken.vy"><img src="https://img.shields.io/badge/token-ERC--20-brightgreen.svg" alt="ERC-20"></a>
   <a href="#at-a-glance"><img src="https://img.shields.io/badge/max%20supply-21M-gold.svg" alt="Max Supply"></a>
   <a href="#at-a-glance"><img src="https://img.shields.io/badge/premine-none-brightgreen.svg" alt="No Premine"></a>
@@ -26,18 +26,18 @@
 
 ## Overview
 
-**EVMORE is an experiment in credibly-neutral token distribution.** It is a 21-million-supply, fixed-cap ERC-20 on Ethereum in which every unit is issued only through proof-of-work mining — there is no premine, no ICO, no team allocation, and no founder reserve. The rules of issuance are enforced entirely on-chain: a 62-line Vyper verifier (`KeccakCollisionVerifier.vy`) decides whether a submitted proof is valid, and the token contract mints the reward. Nobody, including the deployer, can create EVMORE any other way.
+**EVMORE is an experiment in credibly-neutral token distribution.** It is a 21-million-supply, fixed-cap ERC-20 on Ethereum in which every unit is issued only through proof-of-work mining — there is no premine, no ICO, no team allocation, and no founder reserve. Mining issuance is enforced on-chain: a 62-line Vyper verifier (`KeccakCollisionVerifier.vy`) decides whether a submitted proof is valid, and the token contract mints the reward. **One caveat:** until ownership is renounced, the owner can point the dormant bridge hooks at any address and mint up to the supply cap without mining, and can pause all transfers ([#2](https://github.com/cryptuon/evmore/issues/2)). The fair-launch property holds only once those powers are removed or renounced.
 
-The mining function is **KeccakCollision**, a memory-hard proof-of-work in which a miner must find *K = 4* distinct 32-byte values (in strictly ascending order) whose Keccak-256 hashes, when combined with the current challenge, all collide on the lowest *N = 16* bits (widened by difficulty). Because the search is over Keccak-256 preimages rather than raw hashrate, the workload leans on memory access patterns and is comparatively ASIC-unfriendly, keeping it accessible to commodity GPUs and CPUs.
+The mining function is **KeccakCollision**, a partial-collision proof of work: a miner must find *K = 4* distinct 32-byte values (in strictly ascending order) whose `keccak256(challenge ‖ value)` all match on their lowest `difficulty` bits. Difficulty starts at 8 bits. The verifier declares an `N = 16` constant, but it is not used. At 8 bits, a simple bucket search finds a solution in about 140 hashes, and about 7,500 at 16 bits, so the puzzle is cheap. The repo has no analysis or benchmark showing it is memory-hard or ASIC-resistant ([#6](https://github.com/cryptuon/evmore/issues/6)).
 
-This repository is the reference implementation: the Vyper contracts, a Rust mining backend, deployment tooling, tests, and documentation. It is offered as open infrastructure for people who want to study, run, or fork a verifiable fair-launch token — **not as a financial product.** See [Limitations & honest disclaimers](#limitations--honest-disclaimers).
+This repository is the reference implementation: the Vyper contracts, Python mining and deployment scripts, a Rust dashboard API, tests, and documentation. It is offered as open infrastructure for people who want to study, run, or fork a verifiable fair-launch token — **not as a financial product.** See [Limitations & honest disclaimers](#limitations--honest-disclaimers).
 
 ## Why fair launches matter
 
 A token's distribution is the one property that can never be patched later. If a team mints a premine, allocates a treasury, or sells an ICO, the resulting ownership concentration is baked into the ledger forever — and holders must simply *trust* the disclosed allocation tables. Fair-launch distribution replaces that trust with a rule anyone can verify:
 
 - **Credible neutrality.** The issuance rules treat every participant identically. There is no privileged address, no allowlist, and no discretionary minting. The only way in is to do the work.
-- **On-chain verifiability.** You do not have to take a whitepaper's word for the supply schedule. The cap (21M), the reward (50, halving every 210,000 mined blocks), and the validity of every mined unit are checked by the deployed bytecode. Read the contract, not the marketing.
+- **On-chain verifiability.** You do not have to take a whitepaper's word for the supply schedule. The cap (21M), the reward (50, halving every 210,000 mined blocks), and the validity of every mined unit are checked by the deployed bytecode. Read the contract, including the owner functions.
 - **No insider head start.** With no premine and no team allocation, the deployer begins with the same zero balance as everyone else. Ownership emerges from participation over time rather than being pre-assigned.
 
 Fair-launch, mineable distribution is a **niche and honest** design, not a growth hack. It trades away the funding and coordination advantages of a premine in exchange for a distribution story that is credibly neutral and independently checkable. EVMORE exists to explore whether that tradeoff can be made practical on modern EVM chains — the [roadmap](ROADMAP.md) is candid about where it is not yet practical.
@@ -48,11 +48,11 @@ Fair-launch, mineable distribution is a **niche and honest** design, not a growt
 |-----------|-------|
 | **Max Supply** | 21,000,000 EVMORE (hard cap, enforced on-chain) |
 | **Token Standard** | ERC-20 (18 decimals) |
-| **Mining Algorithm** | KeccakCollision (memory-hard, ASIC-unfriendly) |
+| **Mining Algorithm** | KeccakCollision (4-way partial Keccak-256 collision; hardness not yet analysed) |
 | **Initial Block Reward** | 50 EVMORE |
 | **Halving Interval** | Every 210,000 mined blocks |
-| **Target Block Time** | ~10 minutes |
-| **Difficulty Adjustment** | Every 2,016 blocks (±4× clamp) |
+| **Target Block Time** | At least 10 minutes between epochs (enforced by timestamp) |
+| **Difficulty Adjustment** | Every 2,016 blocks (±4× clamp); currently it can only stay at 8 bits ([#4](https://github.com/cryptuon/evmore/issues/4)) |
 | **Premine** | None — 100% mined |
 | **ICO / Presale** | None |
 | **Team / Founder Allocation** | None |
@@ -69,7 +69,7 @@ The table below compares EVMORE's distribution mechanics to typical premined and
 |----------|----------------------------------|---------------------|-------------------------------|
 | Initial insider balance | Team/treasury holds a large share at genesis | Presale buyers hold allocated share | Zero — deployer starts at 0 |
 | How units are created | Minted at deploy per allocation table | Sold before/at launch, often vested | Only via valid PoW proof, minted by contract |
-| Who can create new supply | Privileged mint role (unless renounced) | Issuer, per token terms | Anyone who mines a valid solution |
+| Who can create new supply | Privileged mint role (unless renounced) | Issuer, per token terms | Anyone who mines a valid solution; also the owner, through the bridge hooks, until ownership is renounced ([#2](https://github.com/cryptuon/evmore/issues/2)) |
 | Supply cap enforcement | Contract or off-chain policy | Varies | Hard-coded `MAX_SUPPLY`, checked on every mint |
 | Verifiability of distribution | Trust disclosed tables | Trust disclosed terms | Read the on-chain verifier + mint logic |
 | Barrier to participate at launch | Be an insider / early allocatee | Have capital during sale | Have compute; permissionless |
@@ -83,10 +83,10 @@ Fair-launch mining does not eliminate centralization risk — it moves it from *
 
 EVMORE mining is a two-step, epoch-based process implemented in `EvmoreToken.vy`:
 
-1. **Submit a proof.** A miner searches off-chain for a valid KeccakCollision solution against the current on-chain `currentChallenge` and `currentDifficulty`, then calls `submitProof(solution)` (or `submitProofBatch(...)` for up to 10 at once). The contract calls the verifier via `staticcall`, rejects the proof if invalid, and rejects any solution hash that has been used before (global replay protection). Valid submitters are recorded in the current epoch.
-2. **Epoch transition & claim.** Once at least the target block time has elapsed since the last mined block, the next submission triggers `_transition_epoch()`: the block reward for the era (`INITIAL_REWARD >> epoch`, i.e. halving every 210,000 blocks) is recorded, difficulty is retargeted, and a fresh challenge is generated. Miners who contributed to a finished epoch call `claimReward(epoch)` to mint their pro-rata share, with the remainder distributed deterministically to the first miners by index. Every mint is checked against `MAX_SUPPLY`.
+1. **Submit a proof.** A miner searches off-chain for a valid KeccakCollision solution against the current on-chain `currentChallenge` and `currentDifficulty`, then calls `submitProof(solution)` (or `submitProofBatch(...)` for up to 10 at once). The contract calls the verifier via `staticcall`, rejects the proof if invalid, and rejects any solution hash that has been used before (global replay protection). Valid submitters are recorded in the current epoch, up to 100 addresses. The solution is not bound to the submitter's address, so a pending proof can be copied from the mempool and front-run ([#1](https://github.com/cryptuon/evmore/issues/1)).
+2. **Epoch transition & claim.** Once at least the target block time has elapsed since the last mined block, the next submission triggers `_transition_epoch()`: the block reward for the era (`INITIAL_REWARD >> epoch`, i.e. halving every 210,000 blocks) is recorded, difficulty is retargeted, and a fresh challenge is generated. Miners who contributed to a finished epoch call `claimReward(epoch)` to mint an equal share per address. The share does not depend on the number of proofs submitted, so splitting work across addresses earns more ([#3](https://github.com/cryptuon/evmore/issues/3)). The remainder goes deterministically to the first miners by index. Every mint is checked against `MAX_SUPPLY`.
 
-Difficulty retargets on two axes: a Bitcoin-style adjustment every 2,016 blocks (clamped to ±4×) toward the ~10-minute target, plus a lightweight congestion adjustment based on recent submission rate.
+The contract contains a Bitcoin-style adjustment every 2,016 blocks (clamped to ±4×) and a congestion adjustment. Because epochs can never be shorter than 10 minutes, the retarget can only lower difficulty. The congestion window is never filled, so that adjustment never runs. Today, issuance is limited by the 10-minute timer, not by proof of work ([#4](https://github.com/cryptuon/evmore/issues/4)).
 
 ### The KeccakCollision verifier (62 lines)
 
@@ -127,7 +127,8 @@ def verify_solution(challenge: bytes32, solution: Bytes[128], difficulty: uint25
 |-----------|------------|
 | Smart contracts | Vyper 0.4.0 |
 | Framework | Ape + Hardhat |
-| Mining backend | Rust (`backend/`) |
+| Miner (reference) | Python (`scripts/mining/`) |
+| Dashboard API | Rust, axum + alloy (`backend/`) |
 | Package manager | uv (Python), npm (Node) |
 | Frontend | Vue 3 + TypeScript + Tailwind CSS |
 | Web3 | ethers.js v6 |
@@ -136,10 +137,10 @@ def verify_solution(challenge: bytes32, solution: Bytes[128], difficulty: uint25
 ### Quick Start
 
 ```bash
-# Clone and install
+# Clone and install (Python 3.12+, Node 20+)
 git clone https://github.com/cryptuon/evmore
 cd evmore
-uv sync && npm install
+uv sync --locked && npm ci
 
 # Compile contracts
 uv run ape compile
@@ -147,7 +148,7 @@ uv run ape compile
 # Run tests
 uv run ape test
 
-# Deploy to a local testnet
+# Deploy to a local Hardhat node (never point the deploy scripts at mainnet; see #7)
 uv run python scripts/deploy_testnet.py
 ```
 
@@ -179,8 +180,8 @@ uv run python scripts/deploy_testnet.py
                        |
             +----------+----------+
             |          |          |
-        Solo       Mining     Reference
-        Miners     Pools      Backend (Rust)
+        Solo       Mining     Reference miner
+        Miners     Pools      (Python scripts)
 ```
 
 ---
@@ -219,13 +220,19 @@ uv run mkdocs serve
 
 ## Security
 
-EVMORE's on-chain surface has been hardened, though it has **not** undergone a formal third-party audit — treat it as experimental software:
+EVMORE has **not** had a third-party audit. Treat it as experimental software. What exists:
 
-- Reentrancy protection on state-changing functions (`claimReward`, `withdraw`)
-- Global solution-hash uniqueness prevents replay across epochs
-- Two-step ownership transfer, plus `renounceOwnership` for credibly-neutral operation
-- Test suites under `tests/` covering core token, mining, and security paths
-- Independent audit remains an open roadmap item — see [ROADMAP.md](ROADMAP.md)
+- A reentrancy lock on `claimReward` and `withdraw`
+- Global solution-hash uniqueness, so a solution cannot be submitted twice
+- Two-step ownership transfer, plus `renounceOwnership`
+- Tests under `tests/` for the token, mining and security paths, run in CI
+
+Known open issues found in the December 2026 review:
+
+- Proofs are not bound to the miner, so they can be front-run ([#1](https://github.com/cryptuon/evmore/issues/1))
+- The owner can mint through the bridge hooks and pause transfers until ownership is renounced ([#2](https://github.com/cryptuon/evmore/issues/2))
+- Rewards are split per address, which favours Sybil addresses; 100 addresses can fill an epoch ([#3](https://github.com/cryptuon/evmore/issues/3))
+- Difficulty cannot rise ([#4](https://github.com/cryptuon/evmore/issues/4))
 
 Report vulnerabilities per [SECURITY.md](SECURITY.md).
 
@@ -235,7 +242,7 @@ Report vulnerabilities per [SECURITY.md](SECURITY.md).
 
 - **Not financial advice, not an investment.** EVMORE is a research and infrastructure experiment in fair distribution and verifiable scarcity. This repository makes no claim about price, return, yield, or future value, and nothing here should be read as investment advice.
 - **L1 gas makes mainnet mining impractical today.** Submitting proofs and claiming rewards are on-chain transactions; at Ethereum L1 gas prices this is often uneconomic. The realistic path is a low-cost L2 — see [ROADMAP.md](ROADMAP.md).
-- **No formal audit yet.** The contracts are small and hardened but unaudited by a third party.
+- **No formal audit yet, and known design issues.** See [Security](#security) for the open issues.
 - **Hashrate can centralize.** Fair genesis distribution does not prevent a well-resourced miner or pool from accumulating a large share of newly mined supply. This risk is observable on-chain but real.
 - **Roadmap features are not shipped.** Cross-chain bridging, federated mining, and multi-chain deployment are design targets, not live functionality.
 
@@ -243,7 +250,7 @@ Report vulnerabilities per [SECURITY.md](SECURITY.md).
 
 ## Contributing
 
-We welcome contributions across smart contracts, the Rust mining backend, the Vue 3 frontend, documentation, and security review. See the [Contributing Guide](documentation/developers/contributing.md) and [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
+We welcome contributions across the smart contracts, the Python miner, the Rust dashboard API, the Vue 3 frontend, documentation and security review. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md), then pick an issue labelled [`good first issue`](https://github.com/cryptuon/evmore/labels/good%20first%20issue) or [`help wanted`](https://github.com/cryptuon/evmore/labels/help%20wanted). All open work is on the [roadmap board](https://github.com/orgs/cryptuon/projects/1), and design questions go in [Discussions](https://github.com/cryptuon/evmore/discussions).
 
 ---
 

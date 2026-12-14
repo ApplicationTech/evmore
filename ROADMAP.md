@@ -13,10 +13,18 @@ Success is measured in **verifiability and neutrality**, not market metrics: con
 ## Milestones
 
 ### M0 — Reference implementation (current)
-- Vyper token (`EvmoreToken.vy`) with integrated mining, halving, and dual difficulty retargeting.
+- Vyper token (`EvmoreToken.vy`) with integrated mining and halving. Difficulty retargeting exists in code but cannot raise difficulty ([#4](https://github.com/cryptuon/evmore/issues/4)).
 - 62-line `KeccakCollisionVerifier.vy` as the sole validity rule.
-- Rust mining backend (`backend/`), Ape/Hardhat tooling, deploy scripts, and test suites.
-- Local-testnet deployment verified.
+- Python reference miner (`scripts/mining/`), Rust dashboard API (`backend/`), Ape/Hardhat tooling, deploy scripts, and a test suite that runs in CI.
+- Local Hardhat deployment verified.
+
+### M0.5 — Fix the mining design before any public deployment
+The December 2026 review found issues that must be fixed before even a public testnet launch means much. All open work is on the [roadmap board](https://github.com/orgs/cryptuon/projects/1).
+- Bind proofs to the miner's address so they cannot be front-run ([#1](https://github.com/cryptuon/evmore/issues/1)).
+- Remove or constrain the owner's bridge-mint and pause powers ([#2](https://github.com/cryptuon/evmore/issues/2)).
+- Choose a reward rule that does not favour Sybil addresses ([#3](https://github.com/cryptuon/evmore/issues/3)).
+- Make difficulty meaningful, or document that issuance is purely timer-based ([#4](https://github.com/cryptuon/evmore/issues/4)).
+- Measure the real cost of KeccakCollision ([#6](https://github.com/cryptuon/evmore/issues/6)).
 
 ### M1 — Verifiable testnet launch
 - Deploy token + verifier to a public testnet (e.g. Sepolia and an L2 testnet).
@@ -62,7 +70,7 @@ Success is measured in **verifiability and neutrality**, not market metrics: con
 Moving from reference implementation to a credible production launch requires, at minimum:
 
 1. **Vyper contract audit.** Independent third-party audit of `EvmoreToken.vy` (627 lines) and `KeccakCollisionVerifier.vy` (62 lines) — with public findings and remediations. The verifier is the trust anchor and must be audited line-by-line.
-2. **Reference miner tooling.** Package the Rust backend into a reproducible, easy-to-run miner (prebuilt binaries + docs) so participation does not require deep expertise. Fair launch is only fair if ordinary participants can actually mine.
+2. **Reference miner tooling.** Package the Python reference miner (or a faster port) into a reproducible, easy-to-run miner (prebuilt binaries + docs) so participation does not require deep expertise. Fair launch is only fair if ordinary participants can actually mine.
 3. **Difficulty / retarget tuning.** Recalibrate `TARGET_BLOCK_TIME`, the 2,016-block adjustment window, the ±4× clamp, and the congestion adjustment to the chosen L2's block times and realistic starting hashrate, so early blocks neither stall nor over-issue.
 4. **Block-explorer source verification.** Publish and verify the deployed source on the L2's explorer (Basescan / Arbiscan) so the exact rules of issuance — cap, reward, halving — are independently readable, not just claimed.
 5. **Liquidity & listing considerations.** Document, factually and without solicitation, how a permissionless fair-launch asset typically reaches secondary markets (e.g. permissionless AMM pools). Because there is no treasury or presale, any liquidity is community-provided; the project neither guarantees nor promises listings, market-making, or price support.
