@@ -28,8 +28,9 @@ export const useNetworkStore = defineStore('network', () => {
     try {
       const cfg = await api.config()
       chains.value = cfg.chains
-      if (!chains.value.find((c) => c.key === selectedKey.value) && chains.value.length) {
-        selectedKey.value = chains.value[0].key
+      const first = chains.value[0]
+      if (!chains.value.find((c) => c.key === selectedKey.value) && first) {
+        selectedKey.value = first.key
       }
     } catch (e: any) {
       error.value = e.message ?? 'failed to load config'
