@@ -110,7 +110,7 @@ EVMORE is **disinflationary** (decreasing inflation over time):
 
 ### Can I mine EVMORE with my computer?
 
-Yes! The KeccakCollision algorithm is designed to be memory-hard, making it accessible to regular GPUs and CPUs. Unlike Bitcoin, you don't need specialized ASIC hardware.
+Yes. At the current difficulty a solution takes a few hundred Keccak hashes, which any CPU can do. There is no official deployment yet, and the claim that the algorithm resists ASICs has not been analysed ([#6](https://github.com/cryptuon/evmore/issues/6)).
 
 ### What hardware do I need to mine?
 
@@ -351,7 +351,7 @@ Yes. All smart contract code is available on GitHub for review, auditing, and co
 KeccakCollision is EVMORE's mining algorithm:
 - Based on Keccak (the algorithm behind SHA-3)
 - Requires finding multiple values with matching hash patterns
-- Memory-hard to prevent ASIC dominance
+- Hardness (memory use, ASIC resistance) not yet analysed, see [#6](https://github.com/cryptuon/evmore/issues/6)
 - Verified on-chain by smart contracts
 
 ### How does on-chain verification work?

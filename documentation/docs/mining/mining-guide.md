@@ -25,17 +25,13 @@ EVMORE uses a unique algorithm called KeccakCollision:
 |---------|-------------------|---------------|
 | Hash type | Find leading zeros | Find collision patterns |
 | Hardware | ASIC-dominated | GPU/CPU accessible |
-| Memory | Low requirements | Memory-hard |
+| Memory | Low requirements | Low at current difficulty (not yet benchmarked, #6) |
 | Verification | Off-chain | On-chain smart contract |
 | Fairness | Industrial advantage | Consumer hardware viable |
 
-### Memory-Hard Design
+### Hardware notes
 
-The algorithm requires significant RAM bandwidth:
-- Prevents ASIC development
-- Makes GPUs and CPUs competitive
-- Ensures decentralized participation
-- Reduces energy waste
+KeccakCollision's real cost has not been benchmarked yet, and there is no analysis showing it is memory-hard or ASIC-resistant ([#6](https://github.com/cryptuon/evmore/issues/6)). At the launch difficulty (8 bits) a CPU finds a solution in a few hundred hashes.
 
 ## Hardware Requirements
 
@@ -481,7 +477,7 @@ Mining income may be taxable. Keep records of:
 ### Key Takeaways
 
 1. **EVMORE is GPU/CPU mineable** - no ASICs required
-2. **Memory matters** - the algorithm is memory-hard
+2. **Difficulty is low today** - a CPU is enough at the current 8-bit difficulty (#4, #6)
 3. **Pool mining is easier** - especially for beginners
 4. **Monitor costs** - electricity is your main expense
 5. **Stay updated** - follow community for optimization tips

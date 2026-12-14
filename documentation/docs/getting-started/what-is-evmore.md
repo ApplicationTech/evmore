@@ -31,7 +31,7 @@ This approach has key advantages:
 | Property | Traditional Mining | EVMORE Mining |
 |----------|-------------------|---------------|
 | Hardware | ASIC-dominated | GPU/CPU accessible |
-| Memory | Low requirements | Memory-hard (needs RAM) |
+| Memory | Low requirements | Low at current difficulty (hardness not yet analysed, #6) |
 | Verification | Simple | Smart contract verified |
 | Fairness | Industrial advantage | Consumer hardware viable |
 

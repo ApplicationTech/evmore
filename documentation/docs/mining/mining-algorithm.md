@@ -1,6 +1,6 @@
 # KeccakCollision Mining Algorithm
 
-EVMORE uses **KeccakCollision**, a memory-hard proof-of-work algorithm that requires miners to find multiple values whose Keccak-256 hashes share a common bit pattern. This approach is fundamentally different from traditional hash-based mining.
+EVMORE uses **KeccakCollision**, a partial-collision proof of work: miners must find four values whose Keccak-256 hashes (combined with the current challenge) share their lowest `difficulty` bits. KeccakCollision's real cost has not been benchmarked yet, and there is no analysis showing it is memory-hard or ASIC-resistant ([#6](https://github.com/cryptuon/evmore/issues/6)).
 
 ---
 
@@ -64,22 +64,11 @@ flowchart TD
 
 ---
 
-## Why Memory-Hard?
+## How hard is it?
 
-KeccakCollision is memory-hard because efficient mining requires:
+The simple solver hashes random values and buckets them by their low `difficulty` bits until one bucket holds four values. The expected work grows roughly as 2^(3d/4) hashes, and the table needs about as many small entries. Measured medians with that approach: about 140 hashes at d = 8 (the launch difficulty), about 1,070 at d = 12 and about 7,500 at d = 16. That is fast on any CPU, and memory use is small.
 
-- **Large lookup tables**: Storing hash-to-pattern mappings to find collisions faster
-- **Random memory access**: Pattern matching requires scanning previously computed results
-- **Bandwidth-bound**: Performance is limited by memory throughput, not raw compute
-
-This design has practical consequences:
-
-| Property | Effect |
-|----------|--------|
-| ASIC resistance | Custom silicon cannot easily optimize memory-random access patterns |
-| GPU/CPU fairness | Consumer hardware with fast memory is competitive |
-| Energy efficiency | Memory operations use less power per useful computation than pure hashing |
-| Decentralization | No single hardware class dominates mining |
+Earlier versions of these docs called the algorithm memory-hard and ASIC-resistant. That has not been shown: Keccak has efficient hardware implementations, and the bucket search is cheap at these sizes. A benchmark and a proper analysis are tracked in [#6](https://github.com/cryptuon/evmore/issues/6). Difficulty also cannot currently rise above 8 bits ([#4](https://github.com/cryptuon/evmore/issues/4)).
 
 ---
 
