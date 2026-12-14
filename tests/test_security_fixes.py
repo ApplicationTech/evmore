@@ -45,22 +45,39 @@ def token(owner, verifier):
     return owner.deploy(project.EvmoreToken, verifier.address)
 
 
+def close_genesis_epoch(token, account):
+    """
+    lastMiningTimestamp starts at 0, so the first proof after deployment
+    closes epoch 0 immediately (https://github.com/cryptuon/evmore/issues/5).
+    Submit that first proof so later submissions in a test stay in one epoch
+    with a single challenge.
+    """
+    solution = generate_mining_solution(token.currentChallenge(), token.currentDifficulty())
+    token.submitProof(solution, sender=account)
+    assert token.current_epoch() == 1
+
+
+def advance_and_close_epoch(token, account):
+    """Move time past TARGET_BLOCK_TIME and submit a proof to close the epoch."""
+    chain.mine(timestamp=chain.pending_timestamp + token.TARGET_BLOCK_TIME())
+    solution = generate_mining_solution(token.currentChallenge(), token.currentDifficulty())
+    epoch_before = token.current_epoch()
+    token.submitProof(solution, sender=account)
+    assert token.current_epoch() == epoch_before + 1
+
+
 def test_solution_replay_prevention(token, verifier, miner1):
     """
-    Test that the same solution cannot be reused across epochs
-    This tests the fix for the critical solution replay vulnerability
+    A solution can only be submitted once. (A solution is tied to the
+    challenge, so after an epoch transition an old solution fails
+    verification first; replay only matters within one challenge.)
     """
-    challenge = token.currentChallenge()
-    difficulty = token.currentDifficulty()
+    close_genesis_epoch(token, miner1)
 
-    # Generate and submit a valid solution
-    solution = generate_mining_solution(challenge, difficulty)
+    solution = generate_mining_solution(token.currentChallenge(), token.currentDifficulty())
     assert token.submitProof(solution, sender=miner1)
 
-    # Force epoch transition
-    chain.mine(timestamp=chain.pending_timestamp + token.TARGET_BLOCK_TIME())
-
-    # Try to reuse the same solution in the new epoch
+    # Same challenge, same solution: rejected by the uniqueness check
     with pytest.raises(Exception, match="Solution already used"):
         token.submitProof(solution, sender=miner1)
 
@@ -73,17 +90,18 @@ def test_fair_remainder_distribution(token, verifier, owner):
     # Create scenario with 3 miners and 100 wei reward (100/3 = 33 remainder 1)
     # First miner should get 34 wei, others get 33 wei each
 
-    # Add 3 miners to epoch
     miners = accounts.test_accounts[:3]
+    close_genesis_epoch(token, owner)
+
+    # Add 3 miners to the same epoch (same challenge)
     challenge = token.currentChallenge()
     difficulty = token.currentDifficulty()
-
     for miner in miners:
         solution = generate_mining_solution(challenge, difficulty)
         token.submitProof(solution, sender=miner)
 
-    # Force epoch transition
-    chain.mine(timestamp=chain.pending_timestamp + token.TARGET_BLOCK_TIME())
+    # Close the epoch (the closing proof comes from a miner already counted)
+    advance_and_close_epoch(token, miners[0])
 
     current_epoch = token.current_epoch() - 1  # Previous epoch
 
@@ -114,6 +132,7 @@ def test_batch_submission_optimization(token, verifier, miner1):
     """
     Test that batch submission prevents duplicate solutions and processes efficiently
     """
+    close_genesis_epoch(token, miner1)
     challenge = token.currentChallenge()
     difficulty = token.currentDifficulty()
 
@@ -126,10 +145,14 @@ def test_batch_submission_optimization(token, verifier, miner1):
     # Test successful batch submission
     assert token.submitProofBatch(solutions, sender=miner1)
 
-    # Test duplicate within batch fails
-    duplicate_solutions = [solutions[0], solutions[0]]  # Same solution twice
+    # Resubmitting an already-used solution fails the global check
+    with pytest.raises(Exception, match="Solution already used"):
+        token.submitProofBatch([solutions[0]], sender=miner1)
+
+    # A fresh solution repeated inside one batch fails the in-batch check
+    fresh = generate_mining_solution(challenge, difficulty)
     with pytest.raises(Exception, match="Duplicate in batch"):
-        token.submitProofBatch(duplicate_solutions, sender=miner1)
+        token.submitProofBatch([fresh, fresh], sender=miner1)
 
 
 def test_two_step_ownership_transfer(token, owner, miner1):
@@ -153,22 +176,21 @@ def test_two_step_ownership_transfer(token, owner, miner1):
 
 def test_enhanced_challenge_generation(token, owner):
     """
-    Test that challenge generation uses multiple entropy sources
+    A new challenge is generated on every epoch transition, and only then.
+    (Pausing does not rotate the challenge.)
     """
     initial_challenge = token.currentChallenge()
 
-    # Mine a block to change entropy sources
-    chain.mine()
-
-    # Generate new challenge manually by calling internal function through epoch transition
-    # We'll test this indirectly by checking challenges are different
     token.pause(sender=owner)
-    token.unpause(sender=owner)  # This should trigger new challenge generation
+    token.unpause(sender=owner)
+    assert token.currentChallenge() == initial_challenge
 
-    new_challenge = token.currentChallenge()
+    close_genesis_epoch(token, owner)
+    first_epoch_challenge = token.currentChallenge()
+    assert first_epoch_challenge != initial_challenge
 
-    # Challenges should be different due to different entropy
-    assert initial_challenge != new_challenge
+    advance_and_close_epoch(token, owner)
+    assert token.currentChallenge() != first_epoch_challenge
 
 
 def test_comprehensive_event_logging(token, verifier, miner1, owner):
@@ -197,27 +219,30 @@ def test_comprehensive_event_logging(token, verifier, miner1, owner):
     assert reward_events[0].amount == token.INITIAL_REWARD()
 
 
-def test_reentrancy_protection(token, owner):
+def test_reentrancy_protection(token, owner, miner1):
     """
-    Test that reentrancy protection works on financial functions
+    The token has no payable entry point, so it cannot hold ETH and
+    withdraw() only ever sends 0 (dead code, see
+    https://github.com/cryptuon/evmore/issues/10). Check the behaviour that
+    does exist: ETH is rejected, withdraw is owner-only, and the reentrancy
+    lock is released afterwards.
     """
-    # Test withdraw function reentrancy protection
-    # This test is limited since we can't easily create a reentrancy attack in tests
-    # but we can verify the function executes and the lock works
+    with pytest.raises(Exception):
+        owner.transfer(token.address, to_wei(1, "ether"))
 
-    # Send some ETH to the contract first
-    owner.transfer(token.address, to_wei(1, "ether"))
+    with pytest.raises(Exception, match="Only owner can withdraw"):
+        token.withdraw(sender=miner1)
 
-    # Withdraw should work normally
-    initial_balance = owner.balance
     assert token.withdraw(sender=owner)
-    assert owner.balance > initial_balance
+    # A second call succeeds only if the lock was cleared
+    assert token.withdraw(sender=owner)
 
 
 def test_gas_dos_prevention(token, verifier, miner1):
     """
     Test that the optimized batch submission prevents gas DoS attacks
     """
+    close_genesis_epoch(token, miner1)
     challenge = token.currentChallenge()
     difficulty = token.currentDifficulty()
 
@@ -235,9 +260,11 @@ def test_gas_dos_prevention(token, verifier, miner1):
     gas_used = tx_receipt.gas_used
     assert gas_used < 5_000_000  # Reasonable upper bound
 
-    # Test that exceeding batch size fails
-    oversized_batch = solutions + [solutions[0]]  # 11 solutions
-    with pytest.raises(Exception, match="Batch size exceeds limit"):
+    # Exceeding the batch size fails. DynArray[..., 10] bounds are enforced
+    # by ABI decoding, so this reverts before the "Batch size exceeds limit"
+    # assert is reached and there is no reason string to match.
+    oversized_batch = [generate_mining_solution(challenge, difficulty) for _ in range(11)]
+    with pytest.raises(Exception):
         token.submitProofBatch(oversized_batch, sender=miner1)
 
 
@@ -258,21 +285,23 @@ def test_ownership_transfer_safety(token, owner):
     assert token.owner() == "0x0000000000000000000000000000000000000000"
 
 
-def test_solution_hash_tracking(token, verifier, miner1):
+def test_solution_hash_tracking(token, verifier, miner1, owner):
     """
-    Test that solution hashes are properly tracked globally
+    Solution hashes are tracked globally: another account cannot resubmit a
+    used solution in the same epoch, and after the challenge rotates the old
+    solution no longer verifies at all.
     """
-    challenge = token.currentChallenge()
-    difficulty = token.currentDifficulty()
+    close_genesis_epoch(token, owner)
 
-    # Submit a solution
-    solution = generate_mining_solution(challenge, difficulty)
+    solution = generate_mining_solution(token.currentChallenge(), token.currentDifficulty())
     token.submitProof(solution, sender=miner1)
 
-    # Force multiple epoch transitions
-    for _ in range(3):
-        chain.mine(timestamp=chain.pending_timestamp + token.TARGET_BLOCK_TIME())
-
-    # The same solution should still be blocked
+    # Another account copying the solution in the same epoch is rejected
     with pytest.raises(Exception, match="Solution already used"):
+        token.submitProof(solution, sender=owner)
+
+    # After several epoch transitions the old solution is still unusable
+    for _ in range(3):
+        advance_and_close_epoch(token, owner)
+    with pytest.raises(Exception):
         token.submitProof(solution, sender=miner1)

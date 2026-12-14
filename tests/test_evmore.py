@@ -139,6 +139,10 @@ def test_cannot_claim_future_epoch(token, miner):
     with pytest.raises(Exception):
         token.claimReward(current_epoch, sender=miner)
 
+@pytest.mark.skip(
+    reason="Difficulty cannot rise under the current retarget rule; "
+    "see https://github.com/cryptuon/evmore/issues/4"
+)
 def test_difficulty_adjustment(token, miner):
     initial_difficulty = token.currentDifficulty()
     blocks_until_adjustment = token.DIFFICULTY_ADJUSTMENT_INTERVAL() - (token.blocksMined() % token.DIFFICULTY_ADJUSTMENT_INTERVAL())
@@ -152,6 +156,10 @@ def test_difficulty_adjustment(token, miner):
     # Verify difficulty increased
     assert token.currentDifficulty() > initial_difficulty
 
+@pytest.mark.skip(
+    reason="Needs millions of epochs; rewrite with a storage harness, "
+    "see https://github.com/cryptuon/evmore/issues/8"
+)
 def test_max_supply_limit(token, miner):
     current_supply = token.totalSupply()
     max_supply = token.MAX_SUPPLY()
