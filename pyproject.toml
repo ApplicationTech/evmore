@@ -1,7 +1,7 @@
 [project]
 name = "evmore-contracts"
 version = "0.1.0"
-description = "A 21M-supply, mineable proof-of-work ERC-20 on Ethereum, powered by KeccakCollision."
+description = "Experimental 21M-cap ERC-20 in Vyper whose supply is mined via on-chain-verified KeccakCollision proof of work."
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "MIT" }
@@ -10,7 +10,7 @@ authors = [
 ]
 keywords = ["ethereum", "erc20", "proof-of-work", "mining", "token", "defi", "vyper", "keccak"]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 3 - Alpha",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.12",

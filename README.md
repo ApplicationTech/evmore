@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Fair-launch. Mineable. Verifiable.</strong><br>
-  A 21-million-supply proof-of-work ERC-20 on Ethereum, distributed entirely through KeccakCollision mining.
+  An experimental 21-million-cap ERC-20 in Vyper whose supply is mined via on-chain-verified KeccakCollision proof of work.
 </p>
 
 <p align="center">

@@ -2,7 +2,7 @@
 name = "evmore-dashboard"
 version = "0.1.0"
 edition = "2021"
-description = "Dashboard backend for EVMORE — a 21M-supply, mineable proof-of-work ERC-20 on Ethereum, powered by KeccakCollision."
+description = "Dashboard API for EVMORE, an experimental 21M-cap ERC-20 in Vyper mined via on-chain-verified KeccakCollision proof of work."
 authors = ["Cryptuon Research <contact@cryptuon.com>"]
 license = "MIT"
 homepage = "https://evmore.cryptuon.com/"

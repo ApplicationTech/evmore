@@ -2,7 +2,7 @@
   "name": "evmore-contracts",
   "version": "1.0.0",
   "private": true,
-  "description": "A 21M-supply, mineable proof-of-work ERC-20 on Ethereum, powered by KeccakCollision.",
+  "description": "Experimental 21M-cap ERC-20 in Vyper whose supply is mined via on-chain-verified KeccakCollision proof of work.",
   "main": "index.js",
   "homepage": "https://evmore.cryptuon.com/",
   "repository": {
