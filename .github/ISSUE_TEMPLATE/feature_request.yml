@@ -1,0 +1,16 @@
+name: Feature request
+description: Suggest an improvement to the contracts, tooling or docs.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What you want to do
+      description: The use case, and what stops you today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: How you would change it. Changes to the reward rule, difficulty or owner powers should start in the RFC discussions in Ideas.
