@@ -17,17 +17,17 @@ classifiers = [
     "Topic :: Software Development :: Libraries",
     "Topic :: Office/Business :: Financial",
 ]
-
-[project.urls]
-Homepage = "https://evmore.cryptuon.com/"
-Documentation = "https://docs.cryptuon.com/evmore/"
-Repository = "https://github.com/cryptuon/evmore"
 dependencies = [
     "vyper>=0.4.0",
     "eth-ape>=0.8.21",
     "ape-vyper>=0.8.7",
     "ape-hardhat>=0.8.4",
 ]
+
+[project.urls]
+Homepage = "https://evmore.cryptuon.com/"
+Documentation = "https://docs.cryptuon.com/evmore/"
+Repository = "https://github.com/cryptuon/evmore"
 
 [dependency-groups]
 dev = [
