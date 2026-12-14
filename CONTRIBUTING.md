@@ -1,6 +1,28 @@
 # Contributing
 
-Thanks for your interest in contributing. This project is part of an active development portfolio; APIs and behavior may change between releases. Issues and PRs are welcome.
+Thanks for your interest in contributing. EVMORE is an experimental, unaudited contract system from Cryptuon Research. Contracts and APIs may change. Issues and PRs are welcome.
+
+## Pick an issue
+
+- Browse the [roadmap board](https://github.com/orgs/cryptuon/projects/1) or the issue labels:
+  [`good first issue`](https://github.com/cryptuon/evmore/labels/good%20first%20issue) (small and well defined),
+  [`help wanted`](https://github.com/cryptuon/evmore/labels/help%20wanted) (maintainers would welcome a PR), and
+  [`agent-ready`](https://github.com/cryptuon/evmore/labels/agent-ready) (scoped with file pointers and acceptance criteria).
+- Comment on the issue to claim it before you start. If you go quiet for two weeks, the issue is open to others again.
+- Open one PR per issue and link it with `Fixes #N`.
+- Design questions (reward rule, owner powers, difficulty) are discussed in [Discussions](https://github.com/cryptuon/evmore/discussions) before code is written.
+- The org-wide guide is at https://github.com/cryptuon/.github/blob/main/CONTRIBUTING.md. [AGENTS.md](AGENTS.md) has the exact commands CI runs and the repo layout.
+
+## Development setup
+
+```sh
+npm ci                        # Hardhat
+uv sync --locked              # Python 3.12+ environment
+uv run --locked ape compile
+uv run --locked ape test
+```
+
+Only use the local Hardhat node or a public testnet. Never use a funded mainnet key in tests, scripts or examples, and never commit keys or RPC URLs.
 
 ## Reporting issues
 
@@ -43,25 +65,22 @@ Smaller, well-described PRs are merged faster than large multi-purpose ones.
 
 ## Areas that need help
 
-- Documentation polish and missing examples
-- Test coverage on edge cases
-- Platform-specific bug reports
-- Real-world usage notes
+- Binding proofs to the miner address ([#1](https://github.com/cryptuon/evmore/issues/1))
+- A benchmark and analysis of KeccakCollision ([#6](https://github.com/cryptuon/evmore/issues/6))
+- Safer deploy scripts ([#7](https://github.com/cryptuon/evmore/issues/7)) and faster supply-cap tests ([#8](https://github.com/cryptuon/evmore/issues/8))
+- Security review of `contracts/`
 
 ## Code of conduct
 
-- Be respectful and constructive.
-- Focus on technical merit.
-- Help others learn and improve.
-- Don't tolerate harassment.
+This project follows the [Cryptuon code of conduct](https://github.com/cryptuon/.github/blob/main/CODE_OF_CONDUCT.md).
 
 ## Questions
 
-Open an issue tagged `question` if you're unsure about:
+Ask in [Discussions (Q&A)](https://github.com/cryptuon/evmore/discussions) if you're unsure about:
 
 - Whether a contribution is in scope
 - How to set up the development environment
 - Architecture or design decisions
 - Whether a feature is planned
 
-Reaching the maintainer privately: **me@dipankar.name**.
+Reaching the maintainers privately: **contact@cryptuon.com**. For security issues, see [SECURITY.md](SECURITY.md).

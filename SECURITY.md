@@ -2,37 +2,32 @@
 
 ## Reporting a vulnerability
 
-If you believe you've found a security vulnerability, please report it privately to **me@dipankar.name** rather than opening a public issue. Expect an initial acknowledgement within 48 hours.
+Please do **not** open a public issue for security problems.
 
-When reporting, please include:
+1. **Preferred:** use GitHub private vulnerability reporting. Open the repository's **Security** tab and click **Report a vulnerability** (https://github.com/cryptuon/evmore/security/advisories/new).
+2. **Fallback:** email **contact@cryptuon.com** with "SECURITY: evmore" in the subject.
 
-- A description of the vulnerability and its potential impact
-- Steps to reproduce, or a proof-of-concept where possible
-- The affected version (or commit) of the project
-- Any mitigations or workarounds you've identified
+We aim to acknowledge reports within 3 working days.
 
-## Coordinated disclosure
+Please include:
 
-We'll work with you to understand the issue, assess severity, and prepare a fix. We ask that you:
-
-- Give a reasonable window for a fix to land before any public disclosure
-- Avoid testing against shared infrastructure, third-party services, or other users' data
-- Don't use the vulnerability beyond what's needed to demonstrate it
-
-Once a fix is shipped, we're happy to credit the reporter in release notes unless they prefer to remain anonymous.
+- A description of the issue and its impact (for example: unauthorised minting, stolen rewards, frozen funds, broken supply cap)
+- A reproduction, ideally an ape/pytest test against the local Hardhat node
+- The commit you tested
+- Any mitigation you have identified
 
 ## Scope
 
-This policy covers the source code in this repository. It does not cover:
+In scope: the Vyper contracts in `contracts/`, the mining and deployment scripts in `scripts/`, and the dashboard (`backend/`, `frontend/`).
 
-- Third-party dependencies (please report those upstream first)
-- Issues in user infrastructure caused by misconfiguration
-- Vulnerabilities that require physical access to the system
+Already known and tracked in public, so no private report is needed: front-running of unbound proofs (#1), the owner's bridge-mint and pause powers (#2), Sybil reward splitting (#3) and the difficulty retarget (#4).
 
-## Supported versions
+Out of scope: vulnerabilities in third-party dependencies (Vyper, ape, Hardhat, alloy), which should be reported upstream, and problems caused by misconfigured deployments.
 
-This project is under active development. Security fixes are typically applied to the `main` branch and the most recent tagged release. Older versions may not receive backports unless specifically requested.
+## Status
 
-## Out-of-scope research
+The contracts are experimental and have not been audited. No official deployment exists on any mainnet. Fixes go to `main`; there are no maintained release branches.
 
-We don't operate a bug bounty program. Reports are appreciated, and credit is given for valid findings, but we don't offer monetary rewards at this time.
+## Coordinated disclosure
+
+We will work with you on a fix and a disclosure date, and credit you in the advisory unless you prefer otherwise. Please test only on a local node or a testnet, never against other people's funds. There is no bug bounty.
